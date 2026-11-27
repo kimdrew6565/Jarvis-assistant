@@ -4,11 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JARVIS AI</title>
+
+<title>JARVIS AI Assistant</title>
 
 <style>
 body {
-  background: #050b16;
+  background: #030914;
   color: #00eaff;
   font-family: Arial, sans-serif;
   text-align: center;
@@ -16,22 +17,28 @@ body {
 }
 
 h1 {
-  font-size: 35px;
-  letter-spacing: 5px;
+  font-size: 36px;
+  letter-spacing: 6px;
   margin-top: 35px;
 }
 
 .circle {
-  width: 180px;
-  height: 180px;
-  border: 4px solid #00eaff;
+  width: 185px;
+  height: 185px;
+  border: 3px solid #00eaff;
   border-radius: 50%;
   margin: 35px auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 25px #00eaff;
   font-size: 65px;
+  box-shadow: 0 0 25px #00eaff;
+  transition: 0.3s;
+}
+
+.active {
+  box-shadow: 0 0 45px #00ff88;
+  border-color: #00ff88;
 }
 
 button {
@@ -42,154 +49,321 @@ button {
   border-radius: 30px;
   font-size: 16px;
   font-weight: bold;
-  margin: 8px;
+  margin: 10px;
 }
 
 #status {
-  margin: 20px;
   color: white;
+  margin: 20px;
 }
 
 #response {
-  color: #00eaff;
   font-size: 18px;
   margin-top: 25px;
+  min-height: 45px;
 }
 
+.small {
+  color: #8295a8;
+  font-size: 13px;
+}
 </style>
 </head>
 
 <body>
 
 <h1>J.A.R.V.I.S</h1>
+
 <p>YOUR PERSONAL AI ASSISTANT</p>
 
-<div class="circle">🤖</div>
+<div class="circle" id="circle">🤖</div>
 
-<p id="status">Jarvis is waiting...</p>
+<p id="status">Jarvis is sleeping.</p>
 
-<button onclick="startListening()">
-ACTIVATE JARVIS 🎤
+<button onclick="activateJarvis()">
+ACTIVATE CLAP MODE 👏
 </button>
 
-<button onclick="stopListening()">
-STOP
+<button onclick="stopJarvis()">
+STOP JARVIS
 </button>
 
 <p id="response">
-Hello! I am Jarvis. How can I help you?
+Hello! Clap once to wake me up.
+</p>
+
+<p class="small">
+Microphone must remain enabled.
 </p>
 
 <script>
 
-const statusText = document.getElementById("status");
-const responseText = document.getElementById("response");
+// =================================
+// JARVIS SETTINGS
+// =================================
+
+let audioContext;
+let analyser;
+let microphone;
+let audioStream;
+let clapMode = false;
+let commandMode = false;
+let lastClap = 0;
+
+const statusText =
+document.getElementById("status");
+
+const responseText =
+document.getElementById("response");
+
+const circle =
+document.getElementById("circle");
 
 const SpeechRecognition =
 window.SpeechRecognition ||
 window.webkitSpeechRecognition;
 
 let recognition;
-let listening = false;
 
 if (SpeechRecognition) {
 
   recognition = new SpeechRecognition();
 
   recognition.lang = "en-US";
-  recognition.continuous = true;
+  recognition.continuous = false;
   recognition.interimResults = false;
-
-  recognition.onstart = function() {
-    listening = true;
-    statusText.innerText = "Jarvis is listening...";
-  };
-
-  recognition.onend = function() {
-    listening = false;
-    statusText.innerText = "Listening stopped.";
-
-  };
 
   recognition.onresult = function(event) {
 
-    const last =
-    event.results[event.results.length - 1];
-
-    if (!last.isFinal) return;
-
     const command =
-    last[0].transcript.toLowerCase().trim();
+    event.results[0][0].transcript.toLowerCase();
 
-    responseText.innerText = "You said: " + command;
+    responseText.innerText =
+    "You said: " + command;
 
     processCommand(command);
 
   };
 
   recognition.onerror = function(event) {
+
     statusText.innerText =
-    "Microphone error: " + event.error;
+    "Voice error: " + event.error;
+
   };
 
-} else {
+  recognition.onend = function() {
 
-  statusText.innerText =
-  "Please use Google Chrome for voice recognition.";
+    commandMode = false;
+
+    if (clapMode) {
+      statusText.innerText =
+      "Clap once to wake Jarvis again.";
+      circle.classList.remove("active");
+    }
+
+  };
 
 }
 
+
+// =================================
+// VOICE RESPONSE
+// =================================
 
 function speak(message) {
 
   speechSynthesis.cancel();
 
-  const speech =
+  const voice =
   new SpeechSynthesisUtterance(message);
 
-  speech.lang = "en-US";
-  speech.rate = 1;
-  speech.pitch = 0.9;
+  voice.lang = "en-US";
+  voice.rate = 1;
+  voice.pitch = 0.9;
 
-  speechSynthesis.speak(speech);
+  speechSynthesis.speak(voice);
 
   responseText.innerText = message;
 
 }
 
 
-function startListening() {
+// =================================
+// ACTIVATE CLAP DETECTION
+// =================================
 
-  if (!recognition) {
-    speak("Voice recognition is not supported.");
-    return;
+async function activateJarvis() {
+
+  try {
+
+    if (!SpeechRecognition) {
+
+      speak("Please use Google Chrome for voice recognition.");
+      return;
+
+    }
+
+    statusText.innerText =
+    "Requesting microphone permission...";
+
+    audioStream =
+    await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    audioContext =
+    new (window.AudioContext ||
+    window.webkitAudioContext)();
+
+    await audioContext.resume();
+
+    microphone =
+    audioContext.createMediaStreamSource(audioStream);
+
+    analyser =
+    audioContext.createAnalyser();
+
+    analyser.fftSize = 1024;
+
+    microphone.connect(analyser);
+
+    clapMode = true;
+
+    statusText.innerText =
+    "Jarvis is listening for a clap.";
+
+    responseText.innerText =
+    "Clap once to wake me up!";
+
+    detectClap();
+
   }
 
-  if (!listening) {
-    recognition.start();
+  catch(error) {
+
+    statusText.innerText =
+    "Microphone permission failed.";
+
+    speak("Please allow microphone access.");
+
   }
 
 }
 
 
-function stopListening() {
+// =================================
+// SINGLE CLAP DETECTOR
+// =================================
 
-  if (recognition && listening) {
-    recognition.stop();
+function detectClap() {
+
+  if (!clapMode) return;
+
+  const data =
+  new Uint8Array(analyser.fftSize);
+
+  analyser.getByteTimeDomainData(data);
+
+  let sum = 0;
+  let peak = 0;
+
+  for (let i = 0; i < data.length; i++) {
+
+    const sample =
+    (data[i] - 128) / 128;
+
+    sum += sample * sample;
+
+    peak = Math.max(peak, Math.abs(sample));
+
   }
 
-  speechSynthesis.cancel();
+  const rms =
+  Math.sqrt(sum / data.length);
 
-  statusText.innerText = "Jarvis is sleeping.";
+  const now = Date.now();
+
+  // Detect one loud, sudden sound.
+  // Adjust these thresholds if needed.
+
+  if (
+    rms > 0.13 &&
+    peak > 0.55 &&
+    now - lastClap > 1500 &&
+    !commandMode
+  ) {
+
+    lastClap = now;
+
+    wakeJarvis();
+
+  }
+
+  requestAnimationFrame(detectClap);
 
 }
 
 
-function openApp(app, url, message) {
+// =================================
+// WAKE JARVIS AFTER ONE CLAP
+// =================================
+
+function wakeJarvis() {
+
+  if (!clapMode || commandMode) return;
+
+  commandMode = true;
+
+  circle.classList.add("active");
+
+  statusText.innerText =
+  "CLAP DETECTED!";
+
+  speak("Yes, I'm listening.");
+
+  // Give the spoken response time to finish.
+
+  setTimeout(function() {
+
+    if (!clapMode) return;
+
+    statusText.innerText =
+    "Speak your command now.";
+
+    try {
+
+      recognition.start();
+
+    }
+
+    catch(error) {
+
+      statusText.innerText =
+      "Voice recognition could not start. Try again.";
+
+      commandMode = false;
+
+    }
+
+  }, 1200);
+
+}
+
+
+// =================================
+// OPEN APPS AND PROCESS COMMANDS
+// =================================
+
+function openApp(url, message) {
 
   speak(message);
 
-  window.location.href = url;
+  setTimeout(function() {
+
+    window.location.href = url;
+
+  }, 900);
 
 }
 
@@ -202,7 +376,6 @@ function processCommand(command) {
   ) {
 
     openApp(
-      "TikTok",
       "https://www.tiktok.com/",
       "Opening TikTok."
     );
@@ -215,7 +388,6 @@ function processCommand(command) {
   ) {
 
     openApp(
-      "WhatsApp",
       "https://wa.me/",
       "Opening WhatsApp."
     );
@@ -228,19 +400,9 @@ function processCommand(command) {
   ) {
 
     openApp(
-      "YouTube",
       "https://www.youtube.com/",
       "Opening YouTube."
     );
-
-  }
-
-  else if (
-    command.includes("hello jarvis") ||
-    command.includes("hey jarvis")
-  ) {
-
-    speak("Hello! I am online. What can I do for you?");
 
   }
 
@@ -257,10 +419,10 @@ function processCommand(command) {
     command.includes("what time is it")
   ) {
 
-    const now = new Date();
-
-    speak("The time is " +
-    now.toLocaleTimeString());
+    speak(
+      "The time is " +
+      new Date().toLocaleTimeString()
+    );
 
   }
 
@@ -268,42 +430,93 @@ function processCommand(command) {
     command.includes("who are you")
   ) {
 
-    speak("I am Jarvis, your personal voice assistant.");
+    speak(
+      "I am Jarvis, your personal AI assistant."
+    );
 
   }
 
   else if (
-    command.includes("stop listening")
+    command.includes("hello") ||
+    command.includes("hey jarvis")
   ) {
 
-    stopListening();
+    speak("Hello! How can I help you?");
 
   }
 
   else {
 
-    speak("Sorry, I do not understand that command yet.");
+    speak(
+      "Sorry, I don't understand that command yet."
+    );
 
   }
 
 }
 
 
+// =================================
+// MORNING BRIEFING
+// =================================
+
 function morningBriefing() {
 
-  const now = new Date();
+  const today =
+  new Date().toDateString();
 
-  const time = now.toLocaleTimeString();
-
-  const date = now.toDateString();
+  const time =
+  new Date().toLocaleTimeString();
 
   speak(
-    "Good morning! Welcome back. " +
-    "Today is " + date +
-    ". The current time is " + time +
+    "Good morning! " +
+    "Today is " + today +
+    ". The time is " + time +
     ". Your Jarvis assistant is ready. " +
     "Have a wonderful day!"
   );
+
+}
+
+
+// =================================
+// STOP JARVIS
+// =================================
+
+function stopJarvis() {
+
+  clapMode = false;
+  commandMode = false;
+
+  if (recognition) {
+
+    try {
+      recognition.stop();
+    } catch(error) {}
+
+  }
+
+  if (audioStream) {
+
+    audioStream.getTracks().forEach(track => {
+      track.stop();
+    });
+
+  }
+
+  if (audioContext) {
+    audioContext.close();
+  }
+
+  speechSynthesis.cancel();
+
+  circle.classList.remove("active");
+
+  statusText.innerText =
+  "Jarvis is sleeping.";
+
+  responseText.innerText =
+  "Clap mode disabled.";
 
 }
 
