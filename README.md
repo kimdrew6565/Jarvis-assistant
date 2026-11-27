@@ -4,521 +4,380 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>JARVIS AI Assistant</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background: #030914;
+  margin: 0;
+  background: #020914;
   color: #00eaff;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 20px;
+  min-height: 100vh;
+}
+
+.container {
+  padding: 25px 15px;
 }
 
 h1 {
-  font-size: 36px;
-  letter-spacing: 6px;
-  margin-top: 35px;
+  font-size: 34px;
+  letter-spacing: 5px;
+  text-shadow: 0 0 15px #00eaff;
 }
 
 .circle {
-  width: 185px;
-  height: 185px;
-  border: 3px solid #00eaff;
+  width: 190px;
+  height: 190px;
+  border: 4px solid #00eaff;
   border-radius: 50%;
   margin: 35px auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 65px;
-  box-shadow: 0 0 25px #00eaff;
-  transition: 0.3s;
+  font-size: 55px;
+  box-shadow: 0 0 25px #00eaff,
+              inset 0 0 25px #00eaff;
 }
 
 .active {
-  box-shadow: 0 0 45px #00ff88;
-  border-color: #00ff88;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 55px #00eaff,
+                inset 0 0 40px #00eaff;
+  }
+}
+
+#status {
+  font-size: 17px;
+  margin: 20px;
 }
 
 button {
   background: #00eaff;
   color: #001018;
   border: none;
-  padding: 15px 25px;
-  border-radius: 30px;
-  font-size: 16px;
+  border-radius: 10px;
+  padding: 14px 20px;
+  margin: 7px;
   font-weight: bold;
-  margin: 10px;
+  font-size: 15px;
 }
 
-#status {
-  color: white;
-  margin: 20px;
+button:active {
+  transform: scale(.95);
 }
 
-#response {
-  font-size: 18px;
+.panel {
+  border: 1px solid #00eaff;
+  border-radius: 12px;
+  padding: 15px;
   margin-top: 25px;
-  min-height: 45px;
+  box-shadow: 0 0 10px #003c50;
 }
 
-.small {
-  color: #8295a8;
-  font-size: 13px;
+#log {
+  color: white;
+  min-height: 45px;
+  line-height: 1.5;
 }
 </style>
 </head>
 
 <body>
 
-<h1>J.A.R.V.I.S</h1>
+<div class="container">
 
+<h1>J.A.R.V.I.S</h1>
 <p>YOUR PERSONAL AI ASSISTANT</p>
 
-<div class="circle" id="circle">🤖</div>
+<div class="circle" id="circle">J</div>
 
-<p id="status">Jarvis is sleeping.</p>
+<div id="status">SYSTEM STANDBY</div>
 
-<button onclick="activateJarvis()">
-ACTIVATE CLAP MODE 👏
-</button>
+<button onclick="startJarvis()">START JARVIS</button>
+<button onclick="sleepJarvis()">SLEEP</button>
 
-<button onclick="stopJarvis()">
-STOP JARVIS
-</button>
+<div class="panel">
+<h3>VOICE COMMANDS</h3>
+<p>Hey Jarvis</p>
+<p>Open WhatsApp</p>
+<p>Open TikTok</p>
+<p>Open YouTube</p>
+<p>What can you do?</p>
+<p>Go to sleep</p>
+</div>
 
-<p id="response">
-Hello! Clap once to wake me up.
-</p>
+<div class="panel">
+<h3>SYSTEM RESPONSE</h3>
+<div id="log">Waiting for activation...</div>
+</div>
 
-<p class="small">
-Microphone must remain enabled.
-</p>
+</div>
 
 <script>
 
-// =================================
-// JARVIS SETTINGS
-// =================================
-
-let audioContext;
-let analyser;
-let microphone;
-let audioStream;
-let clapMode = false;
-let commandMode = false;
+let active = false;
+let recognition = null;
+let clapCount = 0;
+let clapTimer = null;
 let lastClap = 0;
+let audioContext = null;
+let clapCooldown = false;
 
-const statusText =
-document.getElementById("status");
+const statusText = document.getElementById("status");
+const log = document.getElementById("log");
+const circle = document.getElementById("circle");
 
-const responseText =
-document.getElementById("response");
+function speak(message) {
+  speechSynthesis.cancel();
 
-const circle =
-document.getElementById("circle");
+  const speech = new SpeechSynthesisUtterance(message);
+  speech.rate = 1;
+  speech.pitch = 0.9;
+  speech.volume = 1;
 
-const SpeechRecognition =
-window.SpeechRecognition ||
-window.webkitSpeechRecognition;
+  speechSynthesis.speak(speech);
+}
 
-let recognition;
+function updateStatus(message) {
+  statusText.innerText = message;
+}
 
-if (SpeechRecognition) {
+function startJarvis() {
+  if (active) return;
+
+  active = true;
+  circle.classList.add("active");
+
+  updateStatus("JARVIS IS ACTIVE");
+  log.innerText = "Listening for commands...";
+
+  speak("Jarvis online. I am listening.");
+
+  startListening();
+}
+
+function sleepJarvis() {
+  active = false;
+
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch(e) {}
+  }
+
+  circle.classList.remove("active");
+
+  updateStatus("SYSTEM SLEEPING");
+  log.innerText = "Jarvis is sleeping.";
+
+  speak("Going to sleep. Clap once to wake me.");
+}
+
+function startListening() {
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    updateStatus("VOICE RECOGNITION NOT SUPPORTED");
+    log.innerText =
+      "Please use Google Chrome on Android.";
+    return;
+  }
+
+  if (!active) return;
+
+  if (recognition) {
+    try {
+      recognition.abort();
+    } catch(e) {}
+  }
 
   recognition = new SpeechRecognition();
 
   recognition.lang = "en-US";
-  recognition.continuous = false;
+  recognition.continuous = true;
   recognition.interimResults = false;
 
   recognition.onresult = function(event) {
 
-    const command =
-    event.results[0][0].transcript.toLowerCase();
+    const result =
+      event.results[event.results.length - 1][0]
+      .transcript.toLowerCase().trim();
 
-    responseText.innerText =
-    "You said: " + command;
+    log.innerText = "You said: " + result;
 
-    processCommand(command);
-
+    handleCommand(result);
   };
 
   recognition.onerror = function(event) {
-
-    statusText.innerText =
-    "Voice error: " + event.error;
-
+    log.innerText =
+      "Microphone: " + event.error;
   };
 
   recognition.onend = function() {
-
-    commandMode = false;
-
-    if (clapMode) {
-      statusText.innerText =
-      "Clap once to wake Jarvis again.";
-      circle.classList.remove("active");
+    if (active) {
+      setTimeout(() => {
+        if (active) startListening();
+      }, 500);
     }
-
   };
 
+  try {
+    recognition.start();
+  } catch(e) {
+    console.log(e);
+  }
 }
 
+function handleCommand(command) {
 
-// =================================
-// VOICE RESPONSE
-// =================================
+  if (command.includes("go to sleep") ||
+      command.includes("sleep jarvis") ||
+      command.includes("deactivate")) {
+    sleepJarvis();
+    return;
+  }
 
-function speak(message) {
+  if (command.includes("open whatsapp") ||
+      command.includes("launch whatsapp")) {
 
-  speechSynthesis.cancel();
+    speak("Opening WhatsApp.");
+    log.innerText = "Launching WhatsApp...";
 
-  const voice =
-  new SpeechSynthesisUtterance(message);
+    window.location.href = "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end";
 
-  voice.lang = "en-US";
-  voice.rate = 1;
-  voice.pitch = 0.9;
+    return;
+  }
 
-  speechSynthesis.speak(voice);
+  if (command.includes("open tiktok") ||
+      command.includes("launch tiktok")) {
 
-  responseText.innerText = message;
+    speak("Opening TikTok.");
+    window.location.href =
+      "https://www.tiktok.com/";
 
+    return;
+  }
+
+  if (command.includes("open youtube") ||
+      command.includes("launch youtube")) {
+
+    speak("Opening YouTube.");
+    window.location.href =
+      "https://www.youtube.com/";
+
+    return;
+  }
+
+  if (command.includes("hey jarvis")) {
+    speak("Yes. I am listening.");
+    return;
+  }
+
+  if (command.includes("what can you do")) {
+    speak("I can open WhatsApp, TikTok and YouTube. I can also respond to your voice commands.");
+    return;
+  }
+
+  speak("I did not understand that command.");
 }
 
-
-// =================================
-// ACTIVATE CLAP DETECTION
-// =================================
-
-async function activateJarvis() {
+async function enableClapping() {
 
   try {
 
-    if (!SpeechRecognition) {
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: true
+      });
 
-      speak("Please use Google Chrome for voice recognition.");
-      return;
+    audioContext = new (
+      window.AudioContext ||
+      window.webkitAudioContext
+    )();
 
+    const source =
+      audioContext.createMediaStreamSource(stream);
+
+    const analyser =
+      audioContext.createAnalyser();
+
+    analyser.fftSize = 512;
+
+    source.connect(analyser);
+
+    const data =
+      new Uint8Array(analyser.frequencyBinCount);
+
+    function detectClap() {
+
+      analyser.getByteTimeDomainData(data);
+
+      let energy = 0;
+
+      for (let i = 0; i < data.length; i++) {
+        const value = (data[i] - 128) / 128;
+        energy += value * value;
+      }
+
+      const volume =
+        Math.sqrt(energy / data.length);
+
+      const now = Date.now();
+
+      if (volume > 0.30 &&
+          now - lastClap > 350) {
+
+        lastClap = now;
+
+        if (clapCooldown) return;
+
+        clapCount++;
+
+        clearTimeout(clapTimer);
+
+        clapTimer = setTimeout(() => {
+
+          if (clapCount === 1 && !active) {
+            startJarvis();
+          }
+
+          else if (clapCount >= 2 && active) {
+            sleepJarvis();
+          }
+
+          clapCount = 0;
+
+        }, 650);
+      }
+
+      requestAnimationFrame(detectClap);
     }
-
-    statusText.innerText =
-    "Requesting microphone permission...";
-
-    audioStream =
-    await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
-
-    audioContext =
-    new (window.AudioContext ||
-    window.webkitAudioContext)();
-
-    await audioContext.resume();
-
-    microphone =
-    audioContext.createMediaStreamSource(audioStream);
-
-    analyser =
-    audioContext.createAnalyser();
-
-    analyser.fftSize = 1024;
-
-    microphone.connect(analyser);
-
-    clapMode = true;
-
-    statusText.innerText =
-    "Jarvis is listening for a clap.";
-
-    responseText.innerText =
-    "Clap once to wake me up!";
 
     detectClap();
 
-  }
+  } catch(error) {
 
-  catch(error) {
-
-    statusText.innerText =
-    "Microphone permission failed.";
-
-    speak("Please allow microphone access.");
+    log.innerText =
+      "Microphone permission required for clapping.";
 
   }
-
 }
 
-
-// =================================
-// SINGLE CLAP DETECTOR
-// =================================
-
-function detectClap() {
-
-  if (!clapMode) return;
-
-  const data =
-  new Uint8Array(analyser.fftSize);
-
-  analyser.getByteTimeDomainData(data);
-
-  let sum = 0;
-  let peak = 0;
-
-  for (let i = 0; i < data.length; i++) {
-
-    const sample =
-    (data[i] - 128) / 128;
-
-    sum += sample * sample;
-
-    peak = Math.max(peak, Math.abs(sample));
-
-  }
-
-  const rms =
-  Math.sqrt(sum / data.length);
-
-  const now = Date.now();
-
-  // Detect one loud, sudden sound.
-  // Adjust these thresholds if needed.
-
-  if (
-    rms > 0.13 &&
-    peak > 0.55 &&
-    now - lastClap > 1500 &&
-    !commandMode
-  ) {
-
-    lastClap = now;
-
-    wakeJarvis();
-
-  }
-
-  requestAnimationFrame(detectClap);
-
-}
-
-
-// =================================
-// WAKE JARVIS AFTER ONE CLAP
-// =================================
-
-function wakeJarvis() {
-
-  if (!clapMode || commandMode) return;
-
-  commandMode = true;
-
-  circle.classList.add("active");
-
-  statusText.innerText =
-  "CLAP DETECTED!";
-
-  speak("Yes, I'm listening.");
-
-  // Give the spoken response time to finish.
-
-  setTimeout(function() {
-
-    if (!clapMode) return;
-
-    statusText.innerText =
-    "Speak your command now.";
-
-    try {
-
-      recognition.start();
-
-    }
-
-    catch(error) {
-
-      statusText.innerText =
-      "Voice recognition could not start. Try again.";
-
-      commandMode = false;
-
-    }
-
-  }, 1200);
-
-}
-
-
-// =================================
-// OPEN APPS AND PROCESS COMMANDS
-// =================================
-
-function openApp(url, message) {
-
-  speak(message);
-
-  setTimeout(function() {
-
-    window.location.href = url;
-
-  }, 900);
-
-}
-
-
-function processCommand(command) {
-
-  if (
-    command.includes("open tiktok") ||
-    command.includes("open tik tok")
-  ) {
-
-    openApp(
-      "https://www.tiktok.com/",
-      "Opening TikTok."
-    );
-
-  }
-
-  else if (
-    command.includes("open whatsapp") ||
-    command.includes("open whats app")
-  ) {
-
-    openApp(
-      "https://wa.me/",
-      "Opening WhatsApp."
-    );
-
-  }
-
-  else if (
-    command.includes("open youtube") ||
-    command.includes("open you tube")
-  ) {
-
-    openApp(
-      "https://www.youtube.com/",
-      "Opening YouTube."
-    );
-
-  }
-
-  else if (
-    command.includes("good morning") ||
-    command.includes("morning briefing")
-  ) {
-
-    morningBriefing();
-
-  }
-
-  else if (
-    command.includes("what time is it")
-  ) {
-
-    speak(
-      "The time is " +
-      new Date().toLocaleTimeString()
-    );
-
-  }
-
-  else if (
-    command.includes("who are you")
-  ) {
-
-    speak(
-      "I am Jarvis, your personal AI assistant."
-    );
-
-  }
-
-  else if (
-    command.includes("hello") ||
-    command.includes("hey jarvis")
-  ) {
-
-    speak("Hello! How can I help you?");
-
-  }
-
-  else {
-
-    speak(
-      "Sorry, I don't understand that command yet."
-    );
-
-  }
-
-}
-
-
-// =================================
-// MORNING BRIEFING
-// =================================
-
-function morningBriefing() {
-
-  const today =
-  new Date().toDateString();
-
-  const time =
-  new Date().toLocaleTimeString();
-
-  speak(
-    "Good morning! " +
-    "Today is " + today +
-    ". The time is " + time +
-    ". Your Jarvis assistant is ready. " +
-    "Have a wonderful day!"
-  );
-
-}
-
-
-// =================================
-// STOP JARVIS
-// =================================
-
-function stopJarvis() {
-
-  clapMode = false;
-  commandMode = false;
-
-  if (recognition) {
-
-    try {
-      recognition.stop();
-    } catch(error) {}
-
-  }
-
-  if (audioStream) {
-
-    audioStream.getTracks().forEach(track => {
-      track.stop();
-    });
-
-  }
-
-  if (audioContext) {
-    audioContext.close();
-  }
-
-  speechSynthesis.cancel();
-
-  circle.classList.remove("active");
-
-  statusText.innerText =
-  "Jarvis is sleeping.";
-
-  responseText.innerText =
-  "Clap mode disabled.";
-
-}
+window.addEventListener("load", () => {
+  enableClapping();
+});
 
 </script>
 
