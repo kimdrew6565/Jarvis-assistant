@@ -1,154 +1,135 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JARVIS AI</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#050b18;color:#00eaff;
- font-family:Arial;text-align:center
+body {
+  background: #050b18;
+  color: #00eaff;
+  font-family: Arial;
+  text-align: center;
+  padding: 30px 15px;
 }
-header{padding:20px;border-bottom:1px solid #00eaff}
-h1{letter-spacing:6px;text-shadow:0 0 15px #00eaff}
-.circle{
- width:170px;height:170px;border:3px solid #00eaff;
- border-radius:50%;margin:40px auto;
- display:flex;align-items:center;justify-content:center;
- font-size:60px;box-shadow:0 0 25px #00eaff;
- animation:pulse 2s infinite
+h1 {
+  margin-top: 50px;
+  font-size: 38px;
 }
-@keyframes pulse{50%{box-shadow:0 0 45px #00eaff}}
-button{
- background:#00eaff;color:#00111a;border:0;
- padding:15px 25px;border-radius:30px;
- font-size:16px;font-weight:bold;margin:10px
+button {
+  background: #00eaff;
+  color: #001018;
+  border: none;
+  padding: 15px 25px;
+  border-radius: 25px;
+  font-size: 18px;
+  margin: 15px;
 }
-input{
- width:85%;padding:15px;border-radius:25px;
- background:#101c30;color:white;border:1px solid #00eaff
+#status {
+  margin-top: 30px;
+  font-size: 18px;
 }
-#response{color:white;padding:20px;min-height:60px}
 </style>
 </head>
 <body>
 
-<header>
 <h1>J.A.R.V.I.S</h1>
-<p>YOUR PERSONAL AI ASSISTANT</p>
-</header>
+<p>Your Personal AI Assistant</p>
 
-<div class="circle">◉</div>
-<h2>System Online</h2>
-<p id="status">Tap activate and say "Hey Jarvis"</p>
-
-<button onclick="startJarvis()">🎤 ACTIVATE JARVIS</button>
-
-<div>
-<input id="command" placeholder="Type your command">
-<button onclick="sendCommand()">SEND</button>
-</div>
-
-<div id="response">Awaiting instructions...</div>
+<button onclick="startJarvis()">ACTIVATE JARVIS</button>
+<p id="status">Waiting for activation...</p>
 
 <script>
-const Recognition =
- window.SpeechRecognition ||
- window.webkitSpeechRecognition;
+const statusText = document.getElementById("status");
 
-let recognition;
-let listening = false;
-
-function speak(text){
- let speech = new SpeechSynthesisUtterance(text);
- speech.lang = "en-US";
- speechSynthesis.speak(speech);
+function speak(text) {
+  statusText.innerText = text;
+  let voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "en-US";
+  speechSynthesis.speak(voice);
 }
 
-function startJarvis(){
- if(!Recognition){
-  document.getElementById("status").innerText =
-  "Voice recognition unavailable. Try Chrome.";
-  return;
- }
+function openApp(app) {
+  const links = {
+    whatsapp: "whatsapp://",
+    tiktok: "snssdk1233://",
+    youtube: "vnd.youtube://"
+  };
 
- if(listening) return;
+  window.location.href = links[app];
+}
 
- recognition = new Recognition();
- recognition.lang = "en-US";
- recognition.continuous = true;
- recognition.interimResults = false;
+function startJarvis() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
- recognition.onstart = () => {
-  listening = true;
-  document.getElementById("status").innerText =
-  "Listening for Hey Jarvis...";
- };
-
- recognition.onresult = (event) => {
-  let transcript =
-  event.results[event.results.length-1][0].transcript
-  .toLowerCase().trim();
-
-  if(transcript.includes("hey jarvis")){
-   document.getElementById("status").innerText =
-   "Jarvis activated!";
-   speak("Yes, I am listening. How can I help?");
-  } else if(
-   document.getElementById("status").innerText.includes("activated")
-  ){
-   processCommand(transcript);
+  if (!SpeechRecognition) {
+    speak("Sorry, voice recognition is not supported in this browser.");
+    return;
   }
- };
 
- recognition.onerror = () => {
-  listening = false;
-  document.getElementById("status").innerText =
-  "Voice error. Tap activate again.";
- };
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = false;
 
- recognition.onend = () => {
-  listening = false;
-  document.getElementById("status").innerText =
-  "Listening stopped. Tap activate again.";
- };
+  recognition.onresult = function(event) {
+    const command = event.results[event.results.length - 1][0].transcript.toLowerCase();
 
- recognition.start();
-}
+    statusText.innerText = "You said: " + command;
 
-function sendCommand(){
- processCommand(document.getElementById("command").value);
-}
+    if (command.includes("hey jarvis")) {
+      speak("Yes, I am listening.");
+    }
 
-function processCommand(command){
- command = command.toLowerCase();
- let answer = "I am still learning that command.";
+    else if (command.includes("open whatsapp")) {
+      speak("Opening WhatsApp.");
+      setTimeout(() => openApp("whatsapp"), 1000);
+    }
 
- if(command.includes("hello"))
-  answer = "Hello! How can I help you?";
- else if(command.includes("time"))
-  answer = "The time is " + new Date().toLocaleTimeString();
- else if(command.includes("date"))
-  answer = "Today is " + new Date().toDateString();
- else if(command.includes("your name"))
-  answer = "I am Jarvis, your personal assistant.";
- else if(command.includes("who are you"))
-  answer = "I am your personal digital assistant.";
- else if(command.includes("thank you"))
-  answer = "You are welcome!";
- else if(command.includes("open youtube")){
-  answer = "Opening YouTube.";
-  window.open("https://youtube.com","_blank");
- }
- else if(command.includes("open google")){
-  answer = "Opening Google.";
-  window.open("https://google.com","_blank");
- }
+    else if (command.includes("open tiktok")) {
+      speak("Opening TikTok.");
+      setTimeout(() => openApp("tiktok"), 1000);
+    }
 
- document.getElementById("response").innerText = answer;
- speak(answer);
+    else if (command.includes("open youtube")) {
+      speak("Opening YouTube.");
+      setTimeout(() => openApp("youtube"), 1000);
+    }
+
+    else if (command.includes("your name")) {
+      speak("My name is Jarvis, your personal assistant.");
+    }
+
+    else if (command.includes("what time")) {
+      speak("The time is " + new Date().toLocaleTimeString());
+    }
+
+    else if (command.includes("how are you")) {
+      speak("I am functioning perfectly. How can I help you?");
+    }
+
+    else if (command.includes("stop listening")) {
+      recognition.stop();
+      speak("Going offline. Goodbye.");
+    }
+
+    else {
+      speak("I don't know that command yet. Teach me something new.");
+    }
+  };
+
+  recognition.onerror = function(event) {
+    statusText.innerText = "Microphone error: " + event.error;
+  };
+
+  recognition.onend = function() {
+    statusText.innerText += " (Voice recognition stopped)";
+  };
+
+  recognition.start();
+  speak("Jarvis is now online. I am listening.");
 }
 </script>
 
