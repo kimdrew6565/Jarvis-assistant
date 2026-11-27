@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAVIS Assistant</title>
+
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #06101e;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 {
+  color: #00eaff;
+  font-size: 40px;
+  letter-spacing: 4px;
+}
+.subtitle {
+  color: #9bb7c9;
+}
+#chat {
+  background: #10243a;
+  border: 1px solid #00cfff;
+  border-radius: 14px;
+  padding: 15px;
+  min-height: 130px;
+  text-align: left;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+input {
+  width: 90%;
+  padding: 13px;
+  border-radius: 9px;
+  border: none;
+  margin: 8px 0;
+  font-size: 16px;
+}
+button {
+  background: #073e59;
+  border: 1px solid #00dfff;
+  color: white;
+  padding: 13px;
+  margin: 6px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+button:active {
+  background: #007b9c;
+}
+.app-buttons {
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>GAVIS</h1>
+<p class="subtitle">YOUR PERSONAL ASSISTANT</p>
+
+<div id="chat">
+  <p><b>GAVIS:</b> Hello! I am ready. How can I help you?</p>
+</div>
+
+<input id="message" placeholder="Type a command...">
+
+<br>
+<button onclick="sendMessage()">SEND</button>
+<button onclick="startListening()">🎤 SPEAK</button>
+
+<div class="app-buttons">
+  <h3>OPEN YOUR APPS</h3>
+  <button onclick="openApp('whatsapp')">WhatsApp</button>
+  <button onclick="openApp('tiktok')">TikTok</button>
+  <button onclick="openApp('youtube')">YouTube</button>
+  <button onclick="openApp('instagram')">Instagram</button>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+
+function say(text) {
+  if ("speechSynthesis" in window) {
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = "en-US";
+    speechSynthesis.speak(voice);
+  }
+}
+
+function reply(text) {
+  chat.innerHTML += "<p><b>GAVIS:</b> " + text + "</p>";
+  say(text);
+}
+
+function sendMessage() {
+  const input = document.getElementById("message");
+  const text = input.value.trim().toLowerCase();
+
+  if (!text) return;
+
+  chat.innerHTML += "<p><b>YOU:</b> " + text + "</p>";
+  input.value = "";
+
+  if (text.includes("whatsapp")) {
+    openApp("whatsapp");
+  } else if (text.includes("youtube")) {
+    openApp("youtube");
+  } else if (text.includes("tiktok")) {
+    openApp("tiktok");
+  } else if (text.includes("instagram")) {
+    openApp("instagram");
+  } else {
+    reply("I heard you. I am still learning new commands.");
+  }
+}
+
+function openApp(app) {
+  const links = {
+    whatsapp: "https://wa.me/",
+    tiktok: "https://www.tiktok.com/",
+    youtube: "https://www.youtube.com/",
+    instagram: "https://www.instagram.com/"
+  };
+
+  reply("Trying to open " + app + ".");
+
+  window.open(links[app], "_blank");
+}
+
+function startListening() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    reply("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+
+  recognition.onresult = function(event) {
+    document.getElementById("message").value =
+      event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = function() {
+    reply("I could not hear you. Please try again.");
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+</html>
