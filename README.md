@@ -13,35 +13,105 @@
 
 body {
   margin: 0;
-  background: #020914;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: #020611;
   color: #00eaff;
   font-family: Arial, sans-serif;
   text-align: center;
-  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
+}
+
+/* Futuristic animated background */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      rgba(0, 234, 255, 0.08) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 234, 255, 0.08) 1px,
+      transparent 1px
+    );
+  background-size: 40px 40px;
+  animation: gridMove 20s linear infinite;
+  pointer-events: none;
+  z-index: -2;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  background:
+    radial-gradient(
+      circle,
+      rgba(0, 200, 255, 0.18),
+      transparent 40%
+    );
+  animation: atmosphere 8s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes gridMove {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 40px 40px;
+  }
+}
+
+@keyframes atmosphere {
+  from {
+    transform: translate(-5%, -3%);
+  }
+  to {
+    transform: translate(5%, 3%);
+  }
 }
 
 .container {
+  position: relative;
+  z-index: 1;
   padding: 25px 15px;
+  max-width: 600px;
+  margin: auto;
 }
 
 h1 {
   font-size: 34px;
-  letter-spacing: 5px;
+  letter-spacing: 6px;
   text-shadow: 0 0 15px #00eaff;
+}
+
+.subtitle {
+  letter-spacing: 3px;
+  font-size: 12px;
+  color: #7cefff;
 }
 
 .circle {
   width: 190px;
   height: 190px;
-  border: 4px solid #00eaff;
+  border: 3px solid #00eaff;
   border-radius: 50%;
   margin: 35px auto;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 55px;
-  box-shadow: 0 0 25px #00eaff,
-              inset 0 0 25px #00eaff;
+  background: rgba(0, 30, 60, 0.5);
+  box-shadow:
+    0 0 25px #00eaff,
+    inset 0 0 25px #00eaff;
 }
 
 .active {
@@ -50,14 +120,16 @@ h1 {
 
 @keyframes pulse {
   50% {
-    box-shadow: 0 0 55px #00eaff,
-                inset 0 0 40px #00eaff;
+    box-shadow:
+      0 0 55px #00eaff,
+      inset 0 0 40px #00eaff;
   }
 }
 
 #status {
   font-size: 17px;
   margin: 20px;
+  text-shadow: 0 0 10px #00eaff;
 }
 
 button {
@@ -69,6 +141,7 @@ button {
   margin: 7px;
   font-weight: bold;
   font-size: 15px;
+  box-shadow: 0 0 15px rgba(0, 234, 255, 0.4);
 }
 
 button:active {
@@ -76,17 +149,27 @@ button:active {
 }
 
 .panel {
+  background: rgba(0, 15, 35, 0.75);
   border: 1px solid #00eaff;
   border-radius: 12px;
   padding: 15px;
   margin-top: 25px;
-  box-shadow: 0 0 10px #003c50;
+  box-shadow: 0 0 15px rgba(0, 234, 255, 0.15);
+}
+
+.panel h3 {
+  letter-spacing: 2px;
+}
+
+.panel p {
+  color: #b6f7ff;
 }
 
 #log {
   color: white;
   min-height: 45px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 </style>
 </head>
@@ -96,7 +179,7 @@ button:active {
 <div class="container">
 
 <h1>J.A.R.V.I.S</h1>
-<p>YOUR PERSONAL AI ASSISTANT</p>
+<p class="subtitle">YOUR PERSONAL AI ASSISTANT</p>
 
 <div class="circle" id="circle">J</div>
 
@@ -123,20 +206,21 @@ button:active {
 </div>
 
 <script>
-
 let active = false;
 let recognition = null;
 let clapCount = 0;
 let clapTimer = null;
 let lastClap = 0;
 let audioContext = null;
-let clapCooldown = false;
+let listeningForClaps = false;
 
 const statusText = document.getElementById("status");
 const log = document.getElementById("log");
 const circle = document.getElementById("circle");
 
 function speak(message) {
+  if (!("speechSynthesis" in window)) return;
+
   speechSynthesis.cancel();
 
   const speech = new SpeechSynthesisUtterance(message);
@@ -183,7 +267,6 @@ function sleepJarvis() {
 }
 
 function startListening() {
-
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -191,7 +274,7 @@ function startListening() {
   if (!SpeechRecognition) {
     updateStatus("VOICE RECOGNITION NOT SUPPORTED");
     log.innerText =
-      "Please use Google Chrome on Android.";
+      "Use Google Chrome on Android.";
     return;
   }
 
@@ -210,7 +293,6 @@ function startListening() {
   recognition.interimResults = false;
 
   recognition.onresult = function(event) {
-
     const result =
       event.results[event.results.length - 1][0]
       .transcript.toLowerCase().trim();
@@ -221,8 +303,7 @@ function startListening() {
   };
 
   recognition.onerror = function(event) {
-    log.innerText =
-      "Microphone: " + event.error;
+    log.innerText = "Microphone: " + event.error;
   };
 
   recognition.onend = function() {
@@ -241,62 +322,76 @@ function startListening() {
 }
 
 function handleCommand(command) {
-
-  if (command.includes("go to sleep") ||
-      command.includes("sleep jarvis") ||
-      command.includes("deactivate")) {
+  if (
+    command.includes("go to sleep") ||
+    command.includes("sleep jarvis") ||
+    command.includes("deactivate")
+  ) {
     sleepJarvis();
     return;
   }
 
-  if (command.includes("open whatsapp") ||
-      command.includes("launch whatsapp")) {
-
+  if (
+    command.includes("open whatsapp") ||
+    command.includes("launch whatsapp")
+  ) {
     speak("Opening WhatsApp.");
     log.innerText = "Launching WhatsApp...";
 
-    window.location.href = "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end";
+    window.location.href =
+      "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end";
 
     return;
   }
 
-  if (command.includes("open tiktok") ||
-      command.includes("launch tiktok")) {
-
+  if (
+    command.includes("open tiktok") ||
+    command.includes("launch tiktok")
+  ) {
     speak("Opening TikTok.");
+
     window.location.href =
       "https://www.tiktok.com/";
 
     return;
   }
 
-  if (command.includes("open youtube") ||
-      command.includes("launch youtube")) {
-
+  if (
+    command.includes("open youtube") ||
+    command.includes("launch youtube")
+  ) {
     speak("Opening YouTube.");
+
     window.location.href =
       "https://www.youtube.com/";
 
     return;
   }
 
-  if (command.includes("hey jarvis")) {
+  if (
+    command.includes("hey jarvis") ||
+    command.includes("hello jarvis")
+  ) {
     speak("Yes. I am listening.");
     return;
   }
 
   if (command.includes("what can you do")) {
-    speak("I can open WhatsApp, TikTok and YouTube. I can also respond to your voice commands.");
+    speak(
+      "I can open WhatsApp, TikTok and YouTube. I can also respond to your voice commands."
+    );
     return;
   }
 
   speak("I did not understand that command.");
 }
 
+/* Clap activation */
+
 async function enableClapping() {
+  if (listeningForClaps) return;
 
   try {
-
     const stream =
       await navigator.mediaDevices.getUserMedia({
         audio: true
@@ -307,6 +402,8 @@ async function enableClapping() {
       window.webkitAudioContext
     )();
 
+    await audioContext.resume();
+
     const source =
       audioContext.createMediaStreamSource(stream);
 
@@ -314,13 +411,15 @@ async function enableClapping() {
       audioContext.createAnalyser();
 
     analyser.fftSize = 512;
-
     source.connect(analyser);
 
     const data =
-      new Uint8Array(analyser.frequencyBinCount);
+      new Uint8Array(analyser.fftSize);
+
+    listeningForClaps = true;
 
     function detectClap() {
+      if (!listeningForClaps) return;
 
       analyser.getByteTimeDomainData(data);
 
@@ -336,29 +435,24 @@ async function enableClapping() {
 
       const now = Date.now();
 
-      if (volume > 0.30 &&
-          now - lastClap > 350) {
-
+      if (
+        volume > 0.30 &&
+        now - lastClap > 350
+      ) {
         lastClap = now;
-
-        if (clapCooldown) return;
 
         clapCount++;
 
         clearTimeout(clapTimer);
 
         clapTimer = setTimeout(() => {
-
           if (clapCount === 1 && !active) {
             startJarvis();
-          }
-
-          else if (clapCount >= 2 && active) {
+          } else if (clapCount >= 2 && active) {
             sleepJarvis();
           }
 
           clapCount = 0;
-
         }, 650);
       }
 
@@ -368,17 +462,14 @@ async function enableClapping() {
     detectClap();
 
   } catch(error) {
-
     log.innerText =
-      "Microphone permission required for clapping.";
-
+      "Allow microphone access to use clapping.";
   }
 }
 
 window.addEventListener("load", () => {
   enableClapping();
 });
-
 </script>
 
 </body>
