@@ -3,173 +3,281 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JARVIS AI Assistant</title>
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>JARVIS Mobile AI</title>
 
 <style>
 * {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
+html {
+  width: 100%;
   overflow-x: hidden;
-  background: #020611;
-  color: #00eaff;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  position: relative;
-  isolation: isolate;
 }
 
-/* Futuristic animated background */
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+
+  background:
+    radial-gradient(
+      circle at top,
+      #102b55,
+      #050b1c 55%,
+      #01040c
+    );
+
+  color: #00eaff;
+  font-family: Arial, sans-serif;
+}
+
+/* Mobile layout */
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px 16px 30px;
+  text-align: center;
+  position: relative;
+}
+
+/* Background stars */
 
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  background-image:
-    linear-gradient(
-      rgba(0, 234, 255, 0.08) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0, 234, 255, 0.08) 1px,
-      transparent 1px
-    );
-  background-size: 40px 40px;
-  animation: gridMove 20s linear infinite;
-  pointer-events: none;
-  z-index: -2;
-}
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: -50%;
-  background:
-    radial-gradient(
-      circle,
-      rgba(0, 200, 255, 0.18),
-      transparent 40%
-    );
-  animation: atmosphere 8s ease-in-out infinite alternate;
+  background-image:
+    radial-gradient(1px 1px at 20% 20%, white, transparent),
+    radial-gradient(2px 2px at 80% 30%, #00eaff, transparent),
+    radial-gradient(1px 1px at 40% 70%, white, transparent),
+    radial-gradient(2px 2px at 90% 80%, #00eaff, transparent);
+
+  background-size: 180px 180px;
+  animation: stars 25s linear infinite;
   pointer-events: none;
   z-index: -1;
 }
 
-@keyframes gridMove {
+@keyframes stars {
   from {
     background-position: 0 0;
   }
   to {
-    background-position: 40px 40px;
+    background-position: 180px 180px;
   }
 }
 
-@keyframes atmosphere {
-  from {
-    transform: translate(-5%, -3%);
-  }
-  to {
-    transform: translate(5%, 3%);
-  }
-}
-
-.container {
-  position: relative;
-  z-index: 1;
-  padding: 25px 15px;
-  max-width: 600px;
-  margin: auto;
-}
+/* Header */
 
 h1 {
-  font-size: 34px;
-  letter-spacing: 6px;
-  text-shadow: 0 0 15px #00eaff;
+  font-size: 28px;
+  letter-spacing: 5px;
+  margin: 8px 0;
+  text-shadow: 0 0 18px #00eaff;
 }
 
 .subtitle {
+  font-size: 10px;
   letter-spacing: 3px;
-  font-size: 12px;
-  color: #7cefff;
+  color: #8defff;
+  margin-bottom: 25px;
 }
 
-.circle {
-  width: 190px;
-  height: 190px;
-  border: 3px solid #00eaff;
-  border-radius: 50%;
-  margin: 35px auto;
+/* Reactor */
+
+.reactor {
+  width: min(190px, 55vw);
+  aspect-ratio: 1;
+  margin: 25px auto;
+  position: relative;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 55px;
-  background: rgba(0, 30, 60, 0.5);
-  box-shadow:
-    0 0 25px #00eaff,
-    inset 0 0 25px #00eaff;
 }
 
-.active {
-  animation: pulse 1.5s infinite;
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #00eaff;
+  box-shadow: 0 0 15px #00eaff;
+}
+
+.ring1 {
+  width: 100%;
+  height: 100%;
+  border-style: dashed;
+  animation: rotate 18s linear infinite;
+}
+
+.ring2 {
+  width: 78%;
+  height: 78%;
+  border-color: #7c3cff;
+  animation: reverseRotate 12s linear infinite;
+}
+
+.ring3 {
+  width: 58%;
+  height: 58%;
+  border-width: 4px;
+  border-color: #00eaff;
+  box-shadow:
+    0 0 25px #00eaff,
+    inset 0 0 20px #00eaff;
+}
+
+.core {
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      white,
+      #00eaff 35%,
+      #0066ff 70%,
+      transparent
+    );
+
+  box-shadow: 0 0 35px #00eaff;
+  animation: pulse 2s infinite;
+}
+
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reverseRotate {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
 @keyframes pulse {
   50% {
-    box-shadow:
-      0 0 55px #00eaff,
-      inset 0 0 40px #00eaff;
+    transform: scale(1.12);
+    box-shadow: 0 0 55px #00eaff;
   }
 }
 
+/* Status */
+
 #status {
-  font-size: 17px;
-  margin: 20px;
-  text-shadow: 0 0 10px #00eaff;
+  font-size: 14px;
+  letter-spacing: 2px;
+  margin: 22px 0;
+  text-shadow: 0 0 12px #00eaff;
+}
+
+/* Buttons */
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin: 20px auto;
 }
 
 button {
-  background: #00eaff;
-  color: #001018;
-  border: none;
-  border-radius: 10px;
-  padding: 14px 20px;
-  margin: 7px;
+  flex: 1;
+  min-width: 0;
+
+  padding: 13px 8px;
+  border-radius: 9px;
+  border: 1px solid #00eaff;
+
+  background: rgba(0, 50, 90, 0.8);
+  color: #00eaff;
+
+  font-size: 12px;
   font-weight: bold;
-  font-size: 15px;
-  box-shadow: 0 0 15px rgba(0, 234, 255, 0.4);
+  letter-spacing: 1px;
+
+  box-shadow: 0 0 12px rgba(0, 234, 255, 0.25);
 }
 
 button:active {
-  transform: scale(.95);
+  background: #00eaff;
+  color: #001020;
 }
 
+/* Panels */
+
 .panel {
-  background: rgba(0, 15, 35, 0.75);
-  border: 1px solid #00eaff;
+  width: 100%;
+  margin: 18px auto;
+  padding: 15px 12px;
+
+  border: 1px solid rgba(0, 234, 255, 0.5);
   border-radius: 12px;
-  padding: 15px;
-  margin-top: 25px;
-  box-shadow: 0 0 15px rgba(0, 234, 255, 0.15);
+
+  background: rgba(3, 17, 40, 0.88);
+
+  box-shadow:
+    0 0 15px rgba(0, 234, 255, 0.08);
 }
 
 .panel h3 {
+  font-size: 12px;
   letter-spacing: 2px;
+  margin-top: 5px;
 }
 
 .panel p {
-  color: #b6f7ff;
+  color: #b7efff;
+  font-size: 13px;
+  margin: 10px 0;
 }
 
 #log {
   color: white;
-  min-height: 45px;
+  font-size: 13px;
   line-height: 1.5;
+  min-height: 35px;
   overflow-wrap: anywhere;
+}
+
+.footer {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #528ba8;
+  margin-top: 25px;
+}
+
+/* Extra small phones */
+
+@media (max-width: 360px) {
+  .container {
+    padding: 18px 12px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .reactor {
+    width: 165px;
+  }
+
+  button {
+    font-size: 11px;
+  }
 }
 </style>
 </head>
@@ -179,17 +287,35 @@ button:active {
 <div class="container">
 
 <h1>J.A.R.V.I.S</h1>
-<p class="subtitle">YOUR PERSONAL AI ASSISTANT</p>
 
-<div class="circle" id="circle">J</div>
+<div class="subtitle">
+PERSONAL AI ASSISTANT
+</div>
 
-<div id="status">SYSTEM STANDBY</div>
+<div class="reactor" id="reactor">
+  <div class="ring ring1"></div>
+  <div class="ring ring2"></div>
+  <div class="ring ring3"></div>
+  <div class="core"></div>
+</div>
 
-<button onclick="startJarvis()">START JARVIS</button>
-<button onclick="sleepJarvis()">SLEEP</button>
+<div id="status">
+SYSTEM STANDBY
+</div>
+
+<div class="buttons">
+  <button onclick="startJarvis()">
+    ACTIVATE
+  </button>
+
+  <button onclick="sleepJarvis()">
+    SLEEP
+  </button>
+</div>
 
 <div class="panel">
 <h3>VOICE COMMANDS</h3>
+
 <p>Hey Jarvis</p>
 <p>Open WhatsApp</p>
 <p>Open TikTok</p>
@@ -200,7 +326,13 @@ button:active {
 
 <div class="panel">
 <h3>SYSTEM RESPONSE</h3>
-<div id="log">Waiting for activation...</div>
+<div id="log">
+Waiting for activation...
+</div>
+</div>
+
+<div class="footer">
+JARVIS MOBILE SYSTEM
 </div>
 
 </div>
@@ -208,41 +340,43 @@ button:active {
 <script>
 let active = false;
 let recognition = null;
+let audioContext = null;
 let clapCount = 0;
 let clapTimer = null;
 let lastClap = 0;
-let audioContext = null;
-let listeningForClaps = false;
 
-const statusText = document.getElementById("status");
-const log = document.getElementById("log");
-const circle = document.getElementById("circle");
+const statusText =
+  document.getElementById("status");
+
+const log =
+  document.getElementById("log");
+
+const reactor =
+  document.getElementById("reactor");
 
 function speak(message) {
   if (!("speechSynthesis" in window)) return;
 
   speechSynthesis.cancel();
 
-  const speech = new SpeechSynthesisUtterance(message);
+  const speech =
+    new SpeechSynthesisUtterance(message);
+
   speech.rate = 1;
   speech.pitch = 0.9;
-  speech.volume = 1;
 
   speechSynthesis.speak(speech);
-}
-
-function updateStatus(message) {
-  statusText.innerText = message;
 }
 
 function startJarvis() {
   if (active) return;
 
   active = true;
-  circle.classList.add("active");
 
-  updateStatus("JARVIS IS ACTIVE");
+  statusText.innerText = "JARVIS ONLINE";
   log.innerText = "Listening for commands...";
+
+  reactor.classList.add("active");
 
   speak("Jarvis online. I am listening.");
 
@@ -258,12 +392,12 @@ function sleepJarvis() {
     } catch(e) {}
   }
 
-  circle.classList.remove("active");
-
-  updateStatus("SYSTEM SLEEPING");
+  statusText.innerText = "SYSTEM STANDBY";
   log.innerText = "Jarvis is sleeping.";
 
-  speak("Going to sleep. Clap once to wake me.");
+  reactor.classList.remove("active");
+
+  speak("System going to standby.");
 }
 
 function startListening() {
@@ -272,71 +406,60 @@ function startListening() {
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    updateStatus("VOICE RECOGNITION NOT SUPPORTED");
     log.innerText =
-      "Use Google Chrome on Android.";
+      "Please use Google Chrome.";
     return;
   }
 
   if (!active) return;
 
-  if (recognition) {
-    try {
-      recognition.abort();
-    } catch(e) {}
-  }
-
-  recognition = new SpeechRecognition();
+  recognition =
+    new SpeechRecognition();
 
   recognition.lang = "en-US";
   recognition.continuous = true;
   recognition.interimResults = false;
 
   recognition.onresult = function(event) {
-    const result =
-      event.results[event.results.length - 1][0]
-      .transcript.toLowerCase().trim();
+    const command =
+      event.results[
+        event.results.length - 1
+      ][0].transcript.toLowerCase().trim();
 
-    log.innerText = "You said: " + result;
+    log.innerText = "You said: " + command;
 
-    handleCommand(result);
-  };
-
-  recognition.onerror = function(event) {
-    log.innerText = "Microphone: " + event.error;
+    handleCommand(command);
   };
 
   recognition.onend = function() {
     if (active) {
       setTimeout(() => {
         if (active) startListening();
-      }, 500);
+      }, 700);
     }
+  };
+
+  recognition.onerror = function(event) {
+    log.innerText =
+      "Voice error: " + event.error;
   };
 
   try {
     recognition.start();
-  } catch(e) {
-    console.log(e);
-  }
+  } catch(e) {}
 }
 
 function handleCommand(command) {
   if (
     command.includes("go to sleep") ||
-    command.includes("sleep jarvis") ||
-    command.includes("deactivate")
+    command.includes("sleep jarvis")
   ) {
     sleepJarvis();
     return;
   }
 
-  if (
-    command.includes("open whatsapp") ||
-    command.includes("launch whatsapp")
-  ) {
+  if (command.includes("open whatsapp")) {
     speak("Opening WhatsApp.");
-    log.innerText = "Launching WhatsApp...";
 
     window.location.href =
       "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end";
@@ -344,10 +467,7 @@ function handleCommand(command) {
     return;
   }
 
-  if (
-    command.includes("open tiktok") ||
-    command.includes("launch tiktok")
-  ) {
+  if (command.includes("open tiktok")) {
     speak("Opening TikTok.");
 
     window.location.href =
@@ -356,10 +476,7 @@ function handleCommand(command) {
     return;
   }
 
-  if (
-    command.includes("open youtube") ||
-    command.includes("launch youtube")
-  ) {
+  if (command.includes("open youtube")) {
     speak("Opening YouTube.");
 
     window.location.href =
@@ -368,29 +485,24 @@ function handleCommand(command) {
     return;
   }
 
-  if (
-    command.includes("hey jarvis") ||
-    command.includes("hello jarvis")
-  ) {
+  if (command.includes("hey jarvis")) {
     speak("Yes. I am listening.");
     return;
   }
 
   if (command.includes("what can you do")) {
     speak(
-      "I can open WhatsApp, TikTok and YouTube. I can also respond to your voice commands."
+      "I can open WhatsApp, TikTok and YouTube."
     );
     return;
   }
 
-  speak("I did not understand that command.");
+  speak("Command not recognized.");
 }
 
-/* Clap activation */
+/* Clap detection */
 
 async function enableClapping() {
-  if (listeningForClaps) return;
-
   try {
     const stream =
       await navigator.mediaDevices.getUserMedia({
@@ -416,11 +528,7 @@ async function enableClapping() {
     const data =
       new Uint8Array(analyser.fftSize);
 
-    listeningForClaps = true;
-
     function detectClap() {
-      if (!listeningForClaps) return;
-
       analyser.getByteTimeDomainData(data);
 
       let energy = 0;
@@ -440,7 +548,6 @@ async function enableClapping() {
         now - lastClap > 350
       ) {
         lastClap = now;
-
         clapCount++;
 
         clearTimeout(clapTimer);
@@ -448,7 +555,9 @@ async function enableClapping() {
         clapTimer = setTimeout(() => {
           if (clapCount === 1 && !active) {
             startJarvis();
-          } else if (clapCount >= 2 && active) {
+          }
+
+          if (clapCount >= 2 && active) {
             sleepJarvis();
           }
 
@@ -463,13 +572,14 @@ async function enableClapping() {
 
   } catch(error) {
     log.innerText =
-      "Allow microphone access to use clapping.";
+      "Allow microphone access for clap activation.";
   }
 }
 
-window.addEventListener("load", () => {
-  enableClapping();
-});
+window.addEventListener(
+  "load",
+  enableClapping
+);
 </script>
 
 </body>
